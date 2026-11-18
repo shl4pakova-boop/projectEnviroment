@@ -11,8 +11,12 @@ import 'dart:convert';
 void main() async {
   try {
     final database = AppDatabase();
-    database.insertData(); // Initialize your database here
-    database.insertLaborant();
+    await Future.wait(<Future>[
+      database.insertData(),
+      database.insertLaborant(),
+      database.insertAccounter(),
+    ]);
+    // Initialize your database here
 
     final router = Router();
     router
@@ -82,14 +86,7 @@ Future<Response> handlePostLogin(Request request, AppDatabase database) async {
     loginRequest.login,
     loginRequest.password,
   );
-  final client = await database.findClient(
-    loginRequest.login,
-    loginRequest.password,
-  );
-  if (client == null) {
-    if (laborant == null) {
-      return Response.forbidden('Invalid login or password');
-    }
+  if (laborant != null) {
     return Response.ok(
       jsonEncode(
         LoginResponse(
@@ -101,14 +98,39 @@ Future<Response> handlePostLogin(Request request, AppDatabase database) async {
       headers: defaultHeaders,
     );
   }
-  return Response.ok(
-    jsonEncode(
-      LoginResponse(
-        fio: client.name,
-        photoUrl: 'https://example.com/photo.jpg',
-        role: "client",
-      ).toJson(),
-    ),
-    headers: defaultHeaders,
+
+  final client = await database.findClient(
+    loginRequest.login,
+    loginRequest.password,
   );
+  if (client != null) {
+    return Response.ok(
+      jsonEncode(
+        LoginResponse(
+          fio: client.name,
+          photoUrl: 'https://example.com/photo.jpg',
+          role: "client",
+        ).toJson(),
+      ),
+      headers: defaultHeaders,
+    );
+  }
+  final accounter = await database.findAccounter(
+    loginRequest.login,
+    loginRequest.password,
+  );
+  print(accounter);
+  if (accounter != null) {
+    return Response.ok(
+      jsonEncode(
+        LoginResponse(
+          fio: accounter.fio,
+          photoUrl: 'https://example.com/photo.jpg',
+          role: "accounter",
+        ).toJson(),
+      ),
+      headers: defaultHeaders,
+    );
+  }
+  return Response.forbidden('Invalid login or password');
 }

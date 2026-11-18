@@ -23,6 +23,15 @@ class Laborant extends Table {
   Set<Column<Object>> get primaryKey => {login};
 }
 
+class Accounter extends Table {
+  TextColumn get fio => text()();
+  TextColumn get login => text()();
+  TextColumn get password => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {login};
+}
+
 class Service extends Table {
   TextColumn get code => text()();
   TextColumn get name => text()();
@@ -98,6 +107,7 @@ class ServiceProvided extends Table {
     ServiceProvided,
     Laborant,
     EmployeeService,
+    Accounter,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -107,7 +117,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 14432;
+  int get schemaVersion => 143432;
 
   static QueryExecutor _openConnection() {
     return PgDatabase(
@@ -124,6 +134,14 @@ class AppDatabase extends _$AppDatabase {
   Future<void> insertLaborant() => into(laborant).insertOnConflictUpdate(
     LaborantCompanion.insert(fio: 'FIO', login: 'lab', password: '1'),
   );
+  Future<void> insertAccounter() => into(accounter).insertOnConflictUpdate(
+    AccounterCompanion.insert(fio: 'f i o', login: 'acc', password: '1'),
+  );
+  Future<AccounterData?> findAccounter(String login, String password) =>
+      (select(accounter)..where(
+            (tbl) => tbl.login.equals(login) & tbl.password.equals(password),
+          ))
+          .getSingleOrNull();
 
   Future<LaborantData?> findLaborant(String login, String password) =>
       (select(laborant)..where(
@@ -131,7 +149,7 @@ class AppDatabase extends _$AppDatabase {
           ))
           .getSingleOrNull();
 
-  void insertData() async {
+  Future<void> insertData() async {
     await into(enterprise).insert(
       EnterpriseCompanion.insert(
         inn: const Value('123456789012'),

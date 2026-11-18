@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:developer';
+import 'dart:ffi';
 
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
@@ -155,6 +156,9 @@ class _LoginPageState extends State<LoginPage> {
                                 child: Text('Welcome, ${loginResponse.fio}!'),
                               ),
                             );
+                          }
+                          if (loginResponse.role == 'accounter') {
+                            return BookerPage(title: 'Рабочая зона бугхалтера');
                           } else if (loginResponse.role == 'Admin') {
                             Future<void> saveAccount(
                               String login,
@@ -211,6 +215,24 @@ class _ClientPageState extends State<ClientPage> {
       body: Center(child: Column(children: [Text('Рабочая зона клиента')])),
     );
   }
+}
+
+Future<int> pageCostService(
+  BuildContext context,
+  List<String> spisokAccounter,
+) async {
+  final result = await showDialog(
+    context: context,
+    builder: (context) => InputCostService(spisokAccounter),
+  );
+  int costallservice=0;
+  if (result is List<int>) {
+    print('vse ok');
+     costallservice = result.reduce((value, element) => value + element);
+
+  } 
+    return costallservice;
+
 }
 
 // Для этого есть Dialog, его можно показать через showDialog
@@ -321,6 +343,49 @@ class _ClientDialogState extends State<ClientDialog> {
           child: const Text('Добавить'),
         ),
       ],
+    );
+  }
+}
+
+class InputCostService extends StatefulWidget {
+  new(this.spisokAccounter, {super.key});
+  List<String> spisokAccounter = [];
+  @override
+  State<InputCostService> createState() => _InputCostServiceState();
+}
+
+class _InputCostServiceState extends State<InputCostService> {
+  late List<int> spisokInt = List.filled(widget.spisokAccounter.length, 0);
+  String textchislo = '';
+  @override
+  Widget build(BuildContext context) {
+    return SimpleDialog(
+      title: const Text('Введи стоимость услуг'),
+      children:
+          <Widget>[
+            ...(widget.spisokAccounter.indexed.map((a) {
+              return TextField(
+                onChanged: (String textchislo) {
+                  final r = int.tryParse(textchislo);
+                  ;
+                  if (r != null) {
+                    spisokInt[a.$1] = r;
+                  }
+                },
+                decoration: InputDecoration(
+                  labelText: 'введи стоимость ${a.$2} ',
+                ),
+              );
+            }).toList()),
+          ] +
+          [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context, spisokInt);
+              },
+              child: Text('готово'),
+            ),
+          ],
     );
   }
 }
@@ -574,8 +639,39 @@ class _LabPageState extends State<LabPage> {
 }
 
 class _BookerPageState extends State<BookerPage> {
+  List<String> spisokAccounter = [];
+  int otvetCost = 0;
   @override
   Widget build(BuildContext context) {
-    return Scaffold();
+    return Scaffold(
+      appBar: AppBar(title: Text('')),
+      body: Center(
+        child: Column(
+          children: [
+            TextField(decoration: InputDecoration(labelText: 'Введите ФИО')),
+            TextField(decoration: InputDecoration(labelText: 'Введите номер')),
+            TextField(
+              decoration: InputDecoration(labelText: 'период для оплаты'),
+            ),
+            TextField(
+              onChanged: (String textAccounter) {
+                spisokAccounter = textAccounter.split(',');
+              },
+              decoration: InputDecoration(
+                labelText: 'список услуг через запятую',
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                  otvetCost = await pageCostService(context, spisokAccounter); 
+                setState(()  {
+              });},
+              child: Text('нажмите чтоб указать стоимость услуг'),
+            ),
+            Text('Общая стоимость равна: $otvetCost'),
+          ],
+        ),
+      ),
+    );
   }
 }
